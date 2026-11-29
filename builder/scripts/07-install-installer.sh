@@ -20,10 +20,14 @@ mkdir -p /etc/calamares/modules
 mkdir -p /etc/calamares/branding/telcosec
 mkdir -p /usr/share/calamares/branding/telcosec
 
-cp -f /tmp/calamares-config/settings.conf /etc/calamares/settings.conf
-cp -rf /tmp/calamares-config/modules/. /etc/calamares/modules/
-cp -rf /tmp/calamares-config/branding/telcosec/. /usr/share/calamares/branding/telcosec/
-cp -rf /tmp/calamares-config/branding/telcosec/. /etc/calamares/branding/telcosec/
+if [ -d /tmp/calamares-config ]; then
+  cp -f /tmp/calamares-config/settings.conf /etc/calamares/settings.conf
+  cp -rf /tmp/calamares-config/modules/. /etc/calamares/modules/
+  cp -rf /tmp/calamares-config/branding/telcosec/. /usr/share/calamares/branding/telcosec/
+  cp -rf /tmp/calamares-config/branding/telcosec/. /etc/calamares/branding/telcosec/
+else
+  echo "WARNING: /tmp/calamares-config not staged — skipping Calamares config deployment"
+fi
 
 # 2. Create CLI Installer Launcher and Desktop Shortcut
 echo "Creating Installer Launchers..."

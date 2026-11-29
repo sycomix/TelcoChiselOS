@@ -104,10 +104,11 @@ sysctl -p /etc/sysctl.d/99-open5gs.conf || true
 
 echo ""
 echo "✓ Open5GS Dockerized environment installed."
-echo "  Start:  sudo open5gs-start"
-echo "  Stop:   sudo open5gs-stop"
-echo "  Logs:   sudo open5gs-logs"
-echo "  Add UE: sudo 5ghoul-add-subscriber (or use the webui on http://localhost:3000)"
+echo "  Start:  sudo open5gs-start   # helper from 09-install-5ghoul.sh (docker compose up -d)"
+echo "  Stop:   sudo open5gs-stop    # helper from 09-install-5ghoul.sh (docker compose down)"
+echo "  Logs:   sudo open5gs-logs    # helper from 09-install-5ghoul.sh (docker compose logs -f)"
+echo "  Add UE: use the webui on http://localhost:3000 (5ghoul-add-subscriber, from"
+echo "          09-install-5ghoul.sh, needs a native Open5GS dbctl — see that helper)"
 OPEN5GS_SCRIPT
 sudo chmod +x /usr/local/bin/open5gs-install
 

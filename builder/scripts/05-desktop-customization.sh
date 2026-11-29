@@ -864,7 +864,7 @@ cat << 'EOF' > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcut
       <property name="&lt;Super&gt;F1" type="string" value="terminator -T &quot;TelcoSec Pre-flight Doctor&quot; --geometry=960x640 -e &quot;telcosec check; echo ''; read -p 'Press enter to exit...'&quot;"/>
       <property name="&lt;Super&gt;F2" type="string" value="terminator -T &quot;TelcoSec Hardware Probe&quot; --geometry=960x640 -e &quot;telcosec hardware; echo ''; read -p 'Press enter to exit...'&quot;"/>
       <property name="&lt;Super&gt;F3" type="string" value="terminator -T &quot;5G SA Core Status&quot; --geometry=960x640 -e &quot;telcosec 5g-sa status; echo ''; read -p 'Press enter to exit...'&quot;"/>
-      <property name="&lt;Super&gt;F4" type="string" value="terminator -T &quot;10GbE Network Zero-Drop Tuning&quot; --geometry=960x640 -e &quot;sudo telcosec sdr 10g tune; echo ''; read -p 'Press enter to exit...'&quot;"/>
+      <property name="&lt;Super&gt;F4" type="string" value="terminator -T &quot;10GbE Network Zero-Drop Tuning&quot; --geometry=960x640 -e &quot;telcosec sdr 10g status; echo ''; read -p 'Press enter to exit...'&quot;"/>
       <property name="&lt;Super&gt;F5" type="string" value="terminator -T &quot;TelcoSec ProLabs Range Status&quot; --geometry=960x640 -e &quot;telcosec prolabs status; echo ''; read -p 'Press enter to exit...'&quot;"/>
       <property name="&lt;Super&gt;F6" type="string" value="terminator -T &quot;TelcoSec Academy Course Manager&quot; --geometry=960x640 -e &quot;telcosec academy status; echo ''; read -p 'Press enter to exit...'&quot;"/>
     </property>
@@ -2541,7 +2541,7 @@ bindsym $mod+space focus mode_toggle
 bindsym $mod+F1 exec --no-startup-id terminator -T "TelcoSec Pre-flight Doctor" --geometry=960x640 -e "telcosec check; echo ''; read -p 'Press enter to exit...'"
 bindsym $mod+F2 exec --no-startup-id terminator -T "TelcoSec Hardware Probe" --geometry=960x640 -e "telcosec hardware; echo ''; read -p 'Press enter to exit...'"
 bindsym $mod+F3 exec --no-startup-id terminator -T "5G SA Core Status" --geometry=960x640 -e "telcosec 5g-sa status; echo ''; read -p 'Press enter to exit...'"
-bindsym $mod+F4 exec --no-startup-id terminator -T "10GbE Network Zero-Drop Tuning" --geometry=960x640 -e "sudo telcosec sdr 10g tune; echo ''; read -p 'Press enter to exit...'"
+bindsym $mod+F4 exec --no-startup-id terminator -T "10GbE Network Zero-Drop Tuning" --geometry=960x640 -e "telcosec sdr 10g status; echo ''; read -p 'Press enter to exit...'"
 bindsym $mod+F5 exec --no-startup-id terminator -T "TelcoSec ProLabs Range Status" --geometry=960x640 -e "telcosec prolabs status; echo ''; read -p 'Press enter to exit...'"
 bindsym $mod+F6 exec --no-startup-id terminator -T "TelcoSec Academy Course Manager" --geometry=960x640 -e "telcosec academy status; echo ''; read -p 'Press enter to exit...'"
 

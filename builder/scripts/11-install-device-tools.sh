@@ -147,17 +147,9 @@ gammu --port "$DEV" --connection at115200 "$@"
 SCRIPT
 chmod +x /usr/local/bin/gammu-at
 
-# ─── E. Zoiper5 softphone ────────────────────────────────────────────────────
-echo "  Installing Zoiper5 softphone..."
-# Try downloading Zoiper5 .deb from official site
-ZOIPER_URL="https://www.zoiper.com/en/voip-softphone/download/zoiper5/for/linux-deb"
-wget --timeout=30 -q -O /tmp/zoiper5.deb "$ZOIPER_URL" 2>/dev/null && {
-  dpkg -i /tmp/zoiper5.deb 2>/dev/null || apt-get install -f -y 2>/dev/null || true
-  rm -f /tmp/zoiper5.deb
-} || {
-  echo "  Zoiper5 download failed — installing Linphone as alternative"
-  apt-get install -y linphone 2>/dev/null || true
-}
+# ─── E. Softphone ────────────────────────────────────────────────────────────
+# Zoiper is proprietary with no direct .deb URL, so it is not bundled;
+# linphone-desktop (PKGS_TOOLS) is the shipped softphone.
 
 # ─── F. Modem manager GUI config ─────────────────────────────────────────────
 echo "  Configuring ModemManager GUI..."
@@ -192,17 +184,10 @@ EOF
 # ─── H. Middleware & Simulator CLI Wrappers ──────────────────────────────────
 echo "  Deploying Middleware & SIMurai CLI Wrappers..."
 
-cat > /usr/local/bin/simurai << 'SCRIPT'
-#!/bin/bash
-echo "=== SIMurai — Software SIM & Smartcard Simulator Platform ==="
-if [ -f /opt/telcosec/simurai/simurai ]; then
-  exec /opt/telcosec/simurai/simurai "$@"
-else
-  echo "Source: /opt/telcosec/simurai"
-  echo "Usage: swsim / swicc-pcsc virtual IFD driver daemon."
-fi
-SCRIPT
-chmod +x /usr/local/bin/simurai
+# NOTE: /usr/local/bin/simurai is the real swsim binary installed by
+# 06-install-ue-analysis.sh (build/swsim.elf). Do NOT overwrite it with a
+# wrapper here — a previous wrapper exec'd /opt/telcosec/simurai/simurai,
+# a path nothing creates, which broke the working binary.
 
 cat > /usr/local/bin/nokia-netact-cli << 'SCRIPT'
 #!/bin/bash

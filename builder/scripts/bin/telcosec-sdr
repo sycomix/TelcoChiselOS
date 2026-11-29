@@ -137,7 +137,7 @@ check_driver() {
   if command -v "$cmd" &>/dev/null; then
     installed=1
     path="$(command -v "$cmd")"
-    version=$(eval "$ver_cmd" 2>/dev/null | head -1 | tr -d '\r\n')
+    version=$(eval "$path $ver_cmd" 2>/dev/null | head -1 | tr -d '\r\n')
   elif [ -f "/opt/telcosec/miniconda/envs/telcosec-sdr/bin/$cmd" ]; then
     installed=1
     path="/opt/telcosec/miniconda/envs/telcosec-sdr/bin/$cmd"
@@ -689,14 +689,13 @@ cmd_firmware() {
 
     download|update)
       echo "Triggering on-demand firmware downloaders..."
-      if [ -x "/usr/local/bin/uhd-download-images" ]; then
-        echo "Running uhd-download-images..."
-        sudo /usr/local/bin/uhd-download-images --types b2xx || true
+      if command -v uhd_images_downloader &>/dev/null; then
+        echo "Running uhd_images_downloader..."
+        sudo uhd_images_downloader --types b2xx || true
+      else
+        echo "uhd_images_downloader not found (UHD tools not installed); skipping USRP image download."
       fi
-      if [ -x "/usr/local/bin/bladerf-download-images" ]; then
-        echo "Running bladerf-download-images..."
-        sudo /usr/local/bin/bladerf-download-images || true
-      fi
+      echo "BladeRF firmware is managed via bladeRF-cli."
       ;;
   esac
 }

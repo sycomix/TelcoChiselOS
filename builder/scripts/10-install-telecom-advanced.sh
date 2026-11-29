@@ -134,7 +134,7 @@ if [ -d "${TELCOSEC_OPT}/kalibrate-gsm" ]; then
   ./bootstrap.sh 2>/dev/null || autoreconf -fi
   CONDA_SDR_PKG="${TELCOSEC_OPT}/miniconda/envs/telcosec-sdr/lib/pkgconfig"
   [ -d "$CONDA_SDR_PKG" ] && export PKG_CONFIG_PATH="${CONDA_SDR_PKG}:${PKG_CONFIG_PATH:-}"
-  ./configure && nice -n 10 make -j"$(get_build_procs)"
+  ./configure && nice -n 10 make -j"$(get_build_procs)" || echo "WARN: kalibrate-gsm build failed — continuing"
   [ -f src/kal ] && cp -f src/kal /usr/local/bin/kal-gsm || true
   cd /
 fi
@@ -419,35 +419,9 @@ chmod +x /usr/local/bin/oai-install
 echo "  Installing BSS management scripts..."
 mkdir -p "${TELCOSEC_OPT}/bss-tools"
 
-cat > /usr/local/bin/nokia-netact-cli << 'SCRIPT'
-#!/bin/bash
-# Nokia NetAct CLI wrapper (SNMP + SSH)
-# Usage: nokia-netact-cli <host> [community]
-HOST=${1:-127.0.0.1}; COMMUNITY=${2:-public}
-snmpwalk -v2c -c "$COMMUNITY" "$HOST" iso.3.6.1.2.1.1 2>/dev/null || \
-  ssh -o StrictHostKeyChecking=no "netact@${HOST}" 2>/dev/null
-SCRIPT
-
-cat > /usr/local/bin/ericsson-enm-cli << 'SCRIPT'
-#!/bin/bash
-# Ericsson ENM CLI wrapper (SSH scripting)
-# Usage: ericsson-enm-cli <host> [user]
-HOST=${1:-127.0.0.1}; USER=${2:-nmsadm}
-ssh -o StrictHostKeyChecking=no "${USER}@${HOST}"
-SCRIPT
-
-cat > /usr/local/bin/huawei-u2000-cli << 'SCRIPT'
-#!/bin/bash
-# Huawei U2000 CLI wrapper (telnet/SSH)
-# Usage: huawei-u2000-cli <host> [port]
-HOST=${1:-127.0.0.1}; PORT=${2:-22}
-ssh -p "$PORT" -o StrictHostKeyChecking=no "mscuser@${HOST}" 2>/dev/null || \
-  telnet "$HOST" "$PORT"
-SCRIPT
-
-chmod +x /usr/local/bin/nokia-netact-cli \
-         /usr/local/bin/ericsson-enm-cli \
-         /usr/local/bin/huawei-u2000-cli
+# The nokia-netact-cli / ericsson-enm-cli / huawei-u2000-cli wrappers are
+# installed by 11-install-device-tools.sh §H (single source) — do not
+# recreate them here; the two sets had divergent defaults and 11 won silently.
 
 # ─── P. Open5GS test PLMN patch (only if installed) ─────────────────────────
 if [ -d /etc/open5gs ]; then
@@ -594,9 +568,13 @@ record_tool "Asleap" "/usr/local/bin/asleap" "adsl"
 
 # 2. snmp-check (Kali Linux native SNMP enumerator)
 if [ ! -f /usr/local/bin/snmp-check ]; then
-  wget -q https://gitlab.com/kalilinux/packages/snmpcheck/-/raw/kali/master/snmpcheck-1.9.rb -O /usr/local/bin/snmp-check || true
-  if [ -s /usr/local/bin/snmp-check ]; then
-    chmod +x /usr/local/bin/snmp-check
+  # Download to a temp file first so a failed wget cannot leave an empty
+  # executable at /usr/local/bin/snmp-check shadowing "not installed" checks.
+  if wget -q https://gitlab.com/kalilinux/packages/snmpcheck/-/raw/kali/master/snmpcheck-1.9.rb -O /tmp/snmp-check.dl && [ -s /tmp/snmp-check.dl ]; then
+    chmod +x /tmp/snmp-check.dl
+    mv /tmp/snmp-check.dl /usr/local/bin/snmp-check
+  else
+    rm -f /tmp/snmp-check.dl
   fi
 fi
 

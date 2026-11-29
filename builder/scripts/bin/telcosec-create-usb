@@ -111,7 +111,14 @@ echo "--> [3/4] Creating persistence partition ($PART_NUM) on remaining disk..."
 if command -v sgdisk &>/dev/null; then
   sgdisk -N "$PART_NUM" "$TARGET_DEV" || true
 else
-  parted -s "$TARGET_DEV" mkpart primary ext4 100% 100% || true
+  # Start at the end of the last existing partition — "100% 100%" would be a
+  # zero-length partition, which parted refuses.
+  LAST_END=$(parted -s "$TARGET_DEV" unit MB print 2>/dev/null | awk '/^ [0-9]/{e=$3} END{print e}')
+  if [ -n "$LAST_END" ]; then
+    parted -s "$TARGET_DEV" mkpart primary ext4 "$LAST_END" 100% || true
+  else
+    echo "WARNING: Could not determine the end of the last partition on $TARGET_DEV."
+  fi
 fi
 
 partprobe "$TARGET_DEV" 2>/dev/null || sleep 2

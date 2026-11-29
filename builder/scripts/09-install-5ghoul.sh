@@ -82,7 +82,6 @@ cat << 'EOF' | sudo tee /etc/systemd/system/5ghoul-net.service
 [Unit]
 Description=5Ghoul ogstun Interface and NAT Setup
 After=network.target
-Before=open5gs-upfd.service
 
 [Service]
 Type=oneshot
@@ -99,16 +98,26 @@ sudo systemctl enable 5ghoul-net.service || true
 # OPc E8ED289DEBA952E4283B54E88E6183CA  (matches 5Ghoul documentation)
 cat << 'EOF' | sudo tee /usr/local/bin/5ghoul-add-subscriber
 #!/bin/bash
-if ! command -v open5gs-dbctl &>/dev/null; then
-  echo "Open5GS is not installed. Run: sudo open5gs-install"
-  exit 1
+# Subscriber provisioning needs open5gs-dbctl from a native Open5GS install.
+# This image deploys Open5GS via Docker Compose (see open5gs-install, from
+# 03-install-core-network.sh), so dbctl is normally absent — detect that and
+# say so instead of failing with a misleading "not installed" message.
+if command -v open5gs-dbctl &>/dev/null; then
+  echo "Adding 5Ghoul test subscriber to Open5GS..."
+  open5gs-dbctl add 001011234567890 465B5CE8B199B49FAA5F0A2EE238A6BC E8ED289DEBA952E4283B54E88E6183CA \
+    || echo "Subscriber already exists."
+  echo "IMSI : 001011234567890"
+  echo "K    : 465B5CE8B199B49FAA5F0A2EE238A6BC"
+  echo "OPc  : E8ED289DEBA952E4283B54E88E6183CA"
+  exit 0
 fi
-echo "Adding 5Ghoul test subscriber to Open5GS..."
-open5gs-dbctl add 001011234567890 465B5CE8B199B49FAA5F0A2EE238A6BC E8ED289DEBA952E4283B54E88E6183CA \
-  || echo "Subscriber already exists."
-echo "IMSI : 001011234567890"
-echo "K    : 465B5CE8B199B49FAA5F0A2EE238A6BC"
-echo "OPc  : E8ED289DEBA952E4283B54E88E6183CA"
+if [ -d /opt/telcosec/open5gs/docker_open5gs ]; then
+  echo "Open5GS runs via Docker Compose in this image; native dbctl not present." >&2
+  echo "Add the subscriber via the Open5GS WebUI (http://localhost:3000) instead." >&2
+else
+  echo "Open5GS is not installed. Run: sudo open5gs-install" >&2
+fi
+exit 1
 EOF
 sudo chmod +x /usr/local/bin/5ghoul-add-subscriber
 

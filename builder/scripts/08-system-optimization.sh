@@ -39,13 +39,9 @@ usermod -aG realtime,usrp,plugdev,wireshark,netdev,dialout telcosec 2>/dev/null 
 # 3. Custom Desktop Menu & Tool Categories
 echo "Deploying custom XFCE tool menus and categories..."
 rm -f /etc/xdg/menus/applications-merged/telcosec.menu
-# Deploy XFCE applications menu (XFCE's menu system reads $XDG_MENU_PREFIX-applications.menu,
-# i.e. xfce-applications.menu, via xfdesktop/xfce4-panel's whiskermenu/applicationsmenu plugins).
-if [ -f /tmp/menu/xfce-applications.menu ]; then
-  mkdir -p /etc/xdg/menus
-  cp /tmp/menu/xfce-applications.menu /etc/xdg/menus/xfce-applications.menu
-  chmod 644 /etc/xdg/menus/xfce-applications.menu
-fi
+# The XFCE applications menu itself is deployed by 05-desktop-customization.sh
+# (in-tree telcosec-applications.menu, symlinked to xfce-applications.menu) —
+# single source. Do not override it with a staged /tmp/menu copy here.
 
 mkdir -p /usr/share/desktop-directories/
 if [ -d /tmp/menu/directories ]; then

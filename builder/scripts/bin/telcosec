@@ -151,13 +151,24 @@ cmd_status() {
 
   echo ""
   echo -e "${BOLD}=== Core Telecom Services ===${RESET}"
-  for svc in open5gs-amfd open5gs-upfd nginx docker NetworkManager; do
+  for svc in docker NetworkManager; do
     if systemctl is-active --quiet "$svc" 2>/dev/null; then
       printf "  %-20s: ${GREEN}running${RESET}\n" "$svc"
     else
       printf "  %-20s: ${YELLOW}inactive / stopped${RESET}\n" "$svc"
     fi
   done
+  # Open5GS runs as a Docker Compose stack in this image (open5gs-install,
+  # helpers from 09-install-5ghoul.sh) — there are no native open5gs-* units.
+  if [ -d /opt/telcosec/open5gs/docker_open5gs ] && command -v docker &>/dev/null; then
+    if (cd /opt/telcosec/open5gs/docker_open5gs && docker compose ps --quiet 2>/dev/null | grep -q .); then
+      printf "  %-20s: ${GREEN}running${RESET}\n" "open5gs (compose)"
+    else
+      printf "  %-20s: ${YELLOW}inactive / stopped${RESET}\n" "open5gs (compose)"
+    fi
+  else
+    printf "  %-20s: ${YELLOW}not installed (run: sudo open5gs-install)${RESET}\n" "open5gs (compose)"
+  fi
   echo ""
 }
 
@@ -222,37 +233,54 @@ cmd_firmware() {
 
   echo ""
   echo "To download/refresh offline FPGA images (requires internet):"
-  echo "  sudo /usr/local/bin/bladerf-download-images"
-  echo "  sudo /usr/local/bin/uhd-download-images"
+  if command -v uhd_images_downloader &>/dev/null; then
+    echo "  sudo uhd_images_downloader"
+  else
+    echo "  USRP images: uhd_images_downloader not found (install the UHD tools to refresh images)"
+  fi
+  echo "  BladeRF firmware is managed via bladeRF-cli."
   echo ""
 }
 
 cmd_profile() {
-  mode="${1:-status}"
-  if command -v telcosec-profile &>/dev/null; then
-    telcosec-profile "$mode" "${2:-}"
-  else
-    echo "telcosec-profile utility not found."
-  fi
+  # No telcosec-profile helper is shipped in this image.
+  echo "Profile management is not included in this image." >&2
+  exit 1
 }
 
 cmd_5g() {
   action="${1:-status}"
+  # Open5GS is deployed as a Docker Compose stack in this image
+  # (open5gs-install from 03-install-core-network.sh clones docker_open5gs
+  # into /opt/telcosec/open5gs; start/stop helpers from 09-install-5ghoul.sh).
+  # There is no native systemd-based Open5GS install to drive.
+  OPEN5GS_DIR="/opt/telcosec/open5gs/docker_open5gs"
   case "$action" in
     start)
-      echo "=== Starting Open5GS 5G Standalone Core Services ==="
-      sudo systemctl start open5gs-nrfd open5gs-scpd open5gs-amfd open5gs-smfd open5gs-upfd open5gs-ausfd open5gs-udmd open5gs-udrd open5gs-pcfd open5gs-nssfd open5gs-bsfd 2>/dev/null || true
-      echo "5G Core started. Verifying AMF status:"
-      systemctl status open5gs-amfd --no-pager | head -5 || true
+      echo "=== Starting Open5GS 5G Standalone Core (Docker Compose) ==="
+      if [ ! -d "$OPEN5GS_DIR" ]; then
+        echo "Open5GS is not installed. Run: sudo open5gs-install"
+        return 1
+      fi
+      (cd "$OPEN5GS_DIR" && sudo docker compose up -d || sudo docker-compose up -d)
+      echo "5G Core started. Check status: telcosec 5g-sa status"
       ;;
     stop)
-      echo "=== Stopping Open5GS 5G Standalone Core Services ==="
-      sudo systemctl stop open5gs-* 2>/dev/null || true
+      echo "=== Stopping Open5GS 5G Standalone Core (Docker Compose) ==="
+      if [ ! -d "$OPEN5GS_DIR" ]; then
+        echo "Open5GS is not installed."
+        return 1
+      fi
+      (cd "$OPEN5GS_DIR" && sudo docker compose down || sudo docker-compose down)
       echo "5G Core stopped."
       ;;
     status)
-      echo "=== Open5GS Core Services Status ==="
-      systemctl status open5gs-amfd open5gs-upfd --no-pager | grep -E "Loaded:|Active:" || echo "Services not active"
+      echo "=== Open5GS Core Status (Docker Compose) ==="
+      if [ ! -d "$OPEN5GS_DIR" ]; then
+        echo "Open5GS is not installed. Run: sudo open5gs-install"
+        return 1
+      fi
+      (cd "$OPEN5GS_DIR" && sudo docker compose ps || sudo docker-compose ps)
       ;;
     add-sub)
       imsi="${2:-001011234567890}"
@@ -262,7 +290,9 @@ cmd_5g() {
         sudo open5gs-dbctl add "$imsi" "$k" "$opc"
         echo "Successfully provisioned IMSI: $imsi"
       else
-        echo "ERROR: open5gs-dbctl not found. Is Open5GS installed?"
+        echo "Open5GS runs via Docker Compose in this image; native dbctl not present."
+        echo "Add the subscriber via the Open5GS WebUI (http://localhost:3000) instead."
+        return 1
       fi
       ;;
     *)
@@ -465,8 +495,11 @@ case "$action" in
   scan)
     cmd_scan "$@"
     ;;
+  prolabs)
+    exec telcosec-prolabs "$@"
+    ;;
   academy)
-    cmd_academy
+    exec telcosec-academy "$@"
     ;;
   feedback|review|reviews)
     cmd_feedback
