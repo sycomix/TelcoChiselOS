@@ -32,7 +32,10 @@ apt-get install -y -qq curl gnupg ca-certificates
 echo "--> Fetching repository signing key..."
 mkdir -p /etc/apt/keyrings
 if ! curl -fsSL "${TELCOSEC_URL}/public.gpg" -o "$TELCOSEC_KEY" 2>/dev/null || [ ! -s "$TELCOSEC_KEY" ]; then
-  curl -fsSL "${TELCOSEC_URL}/telcosec.gpg" -o "$TELCOSEC_KEY"
+  if ! curl -fsSL "${TELCOSEC_URL}/telcosec.gpg" -o "$TELCOSEC_KEY"; then
+    echo -e "${RED}ERROR: failed to download the TelcoChisel repo signing key from ${TELCOSEC_URL}/telcosec.gpg${NC}"
+    exit 1
+  fi
 fi
 
 echo "--> Verifying GPG signing key fingerprint..."
@@ -75,7 +78,7 @@ Pin-Priority: 1001
 
 Package: *
 Pin: origin meta.telcochisel.com
-Pin-Priority: 990
+Pin-Priority: 1
 EOF
 chmod 0644 "/etc/apt/preferences.d/99-telcochisel.pref"
 
