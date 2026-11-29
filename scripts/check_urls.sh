@@ -1,4 +1,5 @@
 #!/bin/bash
+failures=0
 for url in \
   https://github.com/bkerler/gr-gsm \
   https://github.com/forth32/balongflash \
@@ -13,6 +14,17 @@ for url in \
   https://github.com/fkie-cad/falcon \
   https://github.com/da-luce/atinout
 do
-  echo -n "$url: "
-  curl -I -s "$url" | head -n 1
+  code="$(curl -L -s -o /dev/null -w "%{http_code}" "$url")"
+  if [ "$code" = "200" ]; then
+    echo "OK   $url (HTTP $code)"
+  else
+    echo "FAIL $url (HTTP $code)"
+    failures=$((failures + 1))
+  fi
 done
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures URL(s) failed"
+  exit 1
+fi
+exit 0
