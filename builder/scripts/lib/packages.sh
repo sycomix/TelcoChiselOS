@@ -209,8 +209,8 @@ PKGS_ADVANCED=(
   libconfig++-dev
   libliquid-dev
   libtalloc2 libtalloc-dev
-  libqwt-qt5-dev librtlsdr-dev libboost-all-dev libitpp-dev
-  libncurses-dev cargo libcrypt-dev libqt5charts5-dev
+  libqwt-qt5-dev libboost-all-dev libitpp-dev
+  libncurses-dev libcrypt-dev libqt5charts5-dev
 )
 
 # ─── TelcoChisel Official Metapackages (meta.telcochisel.com) ───────────────────

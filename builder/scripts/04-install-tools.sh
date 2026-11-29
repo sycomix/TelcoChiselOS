@@ -61,8 +61,8 @@ clone_if_missing https://github.com/SigPloiter/SigPloit.git /opt/telcosec/sigplo
 cat << 'EOF' > /opt/telcosec/sigploit/Dockerfile
 FROM ubuntu:20.04
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y python2 python-pip libsctp-dev git && rm -rf /var/lib/apt/lists/*
-# pip2 needs to be curl'd or apt-get install python-pip in 20.04 (yes, python-pip exists in 20.04)
+RUN apt-get update && apt-get install -y python2 python3-pip libsctp-dev git && rm -rf /var/lib/apt/lists/*
+# NOTE: there is no python-pip package in Ubuntu 20.04 (focal) — python3-pip is the available package.
 RUN pip2 install colorama pyfiglet termcolor configobj 'IPy==0.83' pysctp
 WORKDIR /app
 ENTRYPOINT ["python2", "sigploit.py"]

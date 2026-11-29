@@ -91,7 +91,10 @@ verify_key_fpr() {  # verify_key_fpr <keyring.gpg> <expected-fpr> <repo-name>
 echo "  Adding third-party repositories..."
 
 # Prerequisites for add-apt-repository
-apt-get install -y software-properties-common curl wget gnupg
+# Update the index first: at this point the base image's package lists may
+# be stale or empty, and this install runs before the single update in §2.
+apt-get update
+apt_get_retry install -y software-properties-common curl wget gnupg
 
 # Firefox PPA (native .deb, not snap)
 add-apt-repository -y ppa:mozillateam/ppa
@@ -280,9 +283,11 @@ PIPCONF
 pip3 install --break-system-packages --force-reinstall --no-deps \
   typing-extensions || true
 
-# ─── 8. Rust — deferred to first-run (~550 MB saved from ISO) ───────────────
-# Rust is not required by any tool compiled during the ISO build. Deferring it
-# saves ~550 MB. Run 'sudo telcosec-install-rust' on the live system when needed.
+# ─── 8. Rust — toolchain installed via package arrays ───────────────────────
+# The Rust toolchain (cargo/rustc) is installed during the consolidated
+# install in §4 via the package arrays (PKGS_TOOLS in lib/packages.sh).
+# The telcosec-install-rust helper below is still written out for systems
+# that want a rustup-managed toolchain on the live system.
 cat > /usr/local/bin/telcosec-install-rust << 'RUST_SCRIPT'
 #!/bin/bash
 set -e
@@ -344,19 +349,25 @@ if ! command -v sipp >/dev/null 2>&1; then
   git clone --depth 1 --branch v3.7.9 https://github.com/SIPp/sipp /opt/telcosec/src/sipp 2>/dev/null \
     || git clone --depth 1 https://github.com/SIPp/sipp /opt/telcosec/src/sipp 2>/dev/null || true
   if [ -d /opt/telcosec/src/sipp ]; then
-    cmake -S /opt/telcosec/src/sipp -B /opt/telcosec/src/sipp/build \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DUSE_SSL=1 \
-      -DUSE_SCTP=1 \
-      -DUSE_PCAP=1 \
-      -DUSE_GSL=1 \
-      -DTLS_KEY_LOGGING=1 \
-      -DSIPP_MAX_MSG_SIZE=262144 \
-      -DCMAKE_CXX_FLAGS="-O3 -pipe" \
-      -DCMAKE_INSTALL_PREFIX=/usr/local >/dev/null
-    make -C /opt/telcosec/src/sipp/build -j"$(nproc)" sipp >/dev/null
-    install -m 755 /opt/telcosec/src/sipp/build/sipp /usr/local/bin/sipp
-    echo "  sipp built and installed (TLS, SCTP, PCAP, GSL, TLS_KEY_LOGGING enabled)."
+    # Guarded: a SIPp build failure must not abort the script under set -e —
+    # the /tmp/.packages-installed marker in §13 must still be reached so
+    # stages 01–11 don't silently fall back to standalone mode.
+    if cmake -S /opt/telcosec/src/sipp -B /opt/telcosec/src/sipp/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DUSE_SSL=1 \
+        -DUSE_SCTP=1 \
+        -DUSE_PCAP=1 \
+        -DUSE_GSL=1 \
+        -DTLS_KEY_LOGGING=1 \
+        -DSIPP_MAX_MSG_SIZE=262144 \
+        -DCMAKE_CXX_FLAGS="-O3 -pipe" \
+        -DCMAKE_INSTALL_PREFIX=/usr/local >/dev/null \
+      && make -C /opt/telcosec/src/sipp/build -j"$(nproc)" sipp >/dev/null \
+      && install -m 755 /opt/telcosec/src/sipp/build/sipp /usr/local/bin/sipp; then
+      echo "  sipp built and installed (TLS, SCTP, PCAP, GSL, TLS_KEY_LOGGING enabled)."
+    else
+      echo "  WARNING: SIPp build failed — continuing without SIPp"
+    fi
   else
     echo "  WARNING: sipp source clone failed — skipping."
   fi
