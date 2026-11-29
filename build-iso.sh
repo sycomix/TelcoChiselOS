@@ -60,6 +60,10 @@ while [ $# -gt 0 ]; do
     --resume-from=*)
       RESUME=true
       RESUME_FROM="${1#--resume-from=}"
+      if ! [[ "$RESUME_FROM" =~ ^[0-9]+$ ]]; then
+        echo "ERROR: --resume-from requires a numeric phase number (got '$RESUME_FROM')" >&2
+        exit 1
+      fi
       # Strip leading zeros for numeric comparison, keep at least "0"
       RESUME_FROM=$(( 10#${RESUME_FROM} ))
       shift
@@ -67,6 +71,10 @@ while [ $# -gt 0 ]; do
     --resume-from)
       if [ -n "$2" ] && [[ "$2" != --* ]]; then
         RESUME=true
+        if ! [[ "$2" =~ ^[0-9]+$ ]]; then
+          echo "ERROR: --resume-from requires a numeric phase number (got '$2')" >&2
+          exit 1
+        fi
         RESUME_FROM=$(( 10#${2} ))
         shift 2
       else
@@ -119,11 +127,12 @@ if [ "$BUILD_FLAVOR" != "full" ] && [ "$BUILD_FLAVOR" != "lite" ]; then
 fi
 export BUILD_FLAVOR
 
-if [ "$BUILD_FLAVOR" = "lite" ]; then
-  DISTRO_FLAVOR_LABEL="Lite Edition"
-else
-  DISTRO_FLAVOR_LABEL="Field Edition"
-fi
+# ─── Anchor to the script's own directory ─────────────────────────────────────
+# The build uses repo-relative paths throughout (VERSION, builder/, packages/).
+# Anchor cwd to the repo root so invoking the script by absolute path from
+# another directory behaves the same as running ./build-iso.sh in place.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
 # Resolve version if unset
 if [ -z "$ISO_VERSION" ]; then
@@ -131,7 +140,7 @@ if [ -z "$ISO_VERSION" ]; then
   if [ -f "VERSION" ]; then
     ISO_VERSION=$(head -n 1 VERSION | tr -d '[:space:]')
   else
-    ISO_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || git describe --tags --always 2>/dev/null || echo "2026.1")
+    ISO_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || git describe --tags --always 2>/dev/null || echo "2026.4.0")
   fi
 fi
 # Normalize version: strip leading 'v'
@@ -168,12 +177,12 @@ fi
 # ─── Prerequisite check ───────────────────────────────────────────────────────
 echo "--> Checking prerequisites..."
 MISSING=()
-for tool in debootstrap mksquashfs grub-mkrescue xorriso mformat; do
+for tool in debootstrap mksquashfs grub-mkrescue xorriso mformat file; do
   command -v "$tool" >/dev/null 2>&1 || MISSING+=("$tool")
 done
 if [ ${#MISSING[@]} -gt 0 ]; then
   echo "ERROR: Missing required tools: ${MISSING[*]}"
-  echo "Install with: apt-get install debootstrap squashfs-tools grub-pc-bin grub-efi-amd64-bin xorriso mtools"
+  echo "Install with: apt-get install debootstrap squashfs-tools grub-pc-bin grub-efi-amd64-bin xorriso mtools file"
   exit 1
 fi
 
@@ -199,6 +208,11 @@ else
 fi
 
 ROOTFS="$WORKDIR/chroot"
+# Canonicalize to an absolute path: cleanup()'s mount sweep matches
+# /proc/mounts entries (always absolute) against "$ROOTFS" — with the default
+# relative WORKDIR the sweep would never match, and live bind mounts could
+# survive into the rm -rf of the rootfs.
+ROOTFS="$(realpath -m "$ROOTFS")"
 
 # Shared chroot service-suppression helpers (builder/scripts/lib/)
 source "$(pwd)/builder/scripts/lib/chroot-suppress.sh"
@@ -456,7 +470,16 @@ if ! $PACK_ONLY; then
       exit 1
     }
   else
-    echo "  (no tool manifest found — record_tool may not have run)"
+    # No manifest at all means record_tool() never ran (or provisioning was
+    # skipped) — fatal by default, same policy as the summary gate above.
+    # TELCOSEC_ALLOW_TOOL_FAILURES=1 continues (best-effort / nightlies).
+    if [ "${TELCOSEC_ALLOW_TOOL_FAILURES:-0}" = "1" ]; then
+      echo "  WARNING: no tool manifest found — record_tool may not have run (continuing: TELCOSEC_ALLOW_TOOL_FAILURES=1)" >&2
+    else
+      echo "ERROR: no tool manifest found at ${ROOTFS}/usr/share/telcosec/tool-manifest.txt — record_tool may not have run. Aborting ISO build." >&2
+      echo "       Set TELCOSEC_ALLOW_TOOL_FAILURES=1 to continue anyway (best-effort / nightlies)." >&2
+      exit 1
+    fi
   fi
 
   # Remove chroot service suppression
@@ -582,7 +605,7 @@ OVERLAY_PREMOUNT
   echo "--> Cleaning up chroot..."
   chroot "$ROOTFS" /bin/bash -e << 'CLEANUP'
 export DEBIAN_FRONTEND=noninteractive
-apt-get autoremove -y
+apt-get autoremove -y || true
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 # ── Deep Cache Cleanup (npm, cargo, go, global cache) ──────────────────────
@@ -670,7 +693,7 @@ find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en' ! -name 'en_US' ! -n
 find /usr/share/i18n/locales -mindepth 1 ! -name 'en_US' ! -name 'en_GB' -delete 2>/dev/null || true
 
 # ── Man pages and docs (except telcosec) ─────────────────────────────────
-find /usr/share/doc -mindepth 1 -maxdepth 1 ! -name 'telcosec' -exec rm -rf {} +
+find /usr/share/doc -mindepth 1 -maxdepth 1 ! -name 'telcosec' -exec rm -rf {} + || true
 rm -rf /usr/share/man/*
 rm -rf /usr/share/groff /usr/share/info 2>/dev/null || true
 
@@ -1012,10 +1035,15 @@ else
       && [ -s "$SB_TMP/efi.img" ]; then
     if mcopy -i "$SB_TMP/efi.img" -o "$SHIM_SRC"        ::EFI/BOOT/BOOTX64.EFI 2>/dev/null \
         && mcopy -i "$SB_TMP/efi.img" -o "$GRUB_SIGNED_SRC" ::EFI/BOOT/grubx64.efi 2>/dev/null; then
-      if xorriso -indev "$IMAGE_NAME" -outdev "$IMAGE_NAME" -boot_image any replay \
+      # Write to a temp file and rename on success: using the same file as
+      # both -indev and -outdev is not a supported xorriso pattern, and a
+      # partial in-place write would corrupt the only copy of the ISO.
+      if xorriso -indev "$IMAGE_NAME" -outdev "$IMAGE_NAME.tmp" -boot_image any replay \
            -update "$SB_TMP/efi.img" "/$EFI_IMG_ISO_PATH" -commit 2>/dev/null; then
+        mv -f "$IMAGE_NAME.tmp" "$IMAGE_NAME"
         echo "  Secure Boot retrofit OK — signed shim + grub embedded in $EFI_IMG_ISO_PATH"
       else
+        rm -f "$IMAGE_NAME.tmp"
         echo "  WARNING: failed to write patched efi.img back into the ISO — Secure Boot NOT enabled (ISO still boots via BIOS/non-SB UEFI, unaffected)"
       fi
     else

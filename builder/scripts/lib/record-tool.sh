@@ -92,9 +92,9 @@ record_tool_summary() {
   ' "$_TELCOSEC_MANIFEST" 2>/dev/null | sort -n | cut -f2-)
 
   local total pass fail
-  total=$(printf '%s\n' "$_dedup" | grep -c '^PASS\|^FAIL' 2>/dev/null || echo 0)
-  pass=$(printf  '%s\n' "$_dedup" | grep -c '^PASS' 2>/dev/null || echo 0)
-  fail=$(printf  '%s\n' "$_dedup" | grep -c '^FAIL' 2>/dev/null || echo 0)
+  total=$(printf '%s\n' "$_dedup" | grep -c '^PASS\|^FAIL' 2>/dev/null)
+  pass=$(printf  '%s\n' "$_dedup" | grep -c '^PASS' 2>/dev/null)
+  fail=$(printf  '%s\n' "$_dedup" | grep -c '^FAIL' 2>/dev/null)
 
   echo ""
   echo "╔══════════════════════════════════════════════╗"
@@ -104,7 +104,7 @@ record_tool_summary() {
     "$((10 - ${#total} - ${#pass} - ${#fail}))" ""
   echo "╚══════════════════════════════════════════════╝"
 
-  if [ "$fail" -gt 0 ]; then
+  if [ "${fail:-0}" -gt 0 ]; then
     echo ""
     echo "  FAILED tools (will be missing from the live image):"
     printf '%s\n' "$_dedup" | grep '^FAIL' | while IFS=$'\t' read -r _status _cat name artifact; do
