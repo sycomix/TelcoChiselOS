@@ -153,7 +153,7 @@ while [ $# -gt 0 ]; do
       ;;
     *)
       log_error "Unknown argument: $1"
-      show_help
+      exit 1
       ;;
   esac
 done
@@ -170,7 +170,7 @@ if [ -z "$VERSION" ]; then
   if [ -f "${REPO_ROOT}/VERSION" ]; then
     VERSION=$(head -n 1 "${REPO_ROOT}/VERSION" | tr -d '[:space:]')
   else
-    VERSION="2026.2"
+    VERSION="2026.4.0"
   fi
 fi
 VERSION="${VERSION#v}"
@@ -204,7 +204,7 @@ esac
 
 # ─── Prerequisite Validation ──────────────────────────────────────────────────
 log_step "Checking host prerequisites..."
-REQUIRED_TOOLS=(qemu-img sfdisk losetup mkfs.vfat mkfs.ext4 blkid rsync tar sha256sum)
+REQUIRED_TOOLS=(qemu-img sfdisk losetup partprobe mkfs.vfat mkfs.ext4 blkid rsync tar sha256sum)
 MISSING_TOOLS=()
 
 for tool in "${REQUIRED_TOOLS[@]}"; do
@@ -476,7 +476,7 @@ GRUB_DEFAULT=0
 GRUB_TIMEOUT=3
 GRUB_TIMEOUT_STYLE=menu
 GRUB_DISTRIBUTOR="TelcoSec TelcoChisel OS"
-GRUB_CMDLINE_LINUX_DEFAULT="quiet splash console=tty1 net.ifnames=0 biosdevname=0"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash console=tty1 console=ttyS0 net.ifnames=0 biosdevname=0"
 GRUB_TERMINAL="console"
 EOF
 
@@ -703,4 +703,3 @@ echo -e "${GREEN}${BOLD}TelcoChisel OS VM Appliances Built Successfully!${NC}"
 echo -e "${GREEN}=====================================================================${NC}"
 ls -lh "$OUTPUT_DIR"
 echo ""
-EOF
