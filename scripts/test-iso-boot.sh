@@ -82,8 +82,15 @@ HELP
 done
 
 if [ -z "$ISO_PATH" ]; then
-  if [ -f "TelcoChisel-2026.2-amd64.iso" ]; then
-    ISO_PATH="TelcoChisel-2026.2-amd64.iso"
+  # Derive the versioned ISO name from the repo VERSION file when present.
+  REPO_VERSION=""
+  if [ -f "VERSION" ]; then
+    REPO_VERSION=$(head -n 1 VERSION | tr -d '[:space:]')
+    REPO_VERSION="${REPO_VERSION#v}"
+  fi
+  VERSIONED_ISO="TelcoChisel-${REPO_VERSION:-2026.4.0}-amd64.iso"
+  if [ -f "$VERSIONED_ISO" ]; then
+    ISO_PATH="$VERSIONED_ISO"
   elif [ -f "TelcoChisel-live.iso" ]; then
     ISO_PATH="TelcoChisel-live.iso"
   else
@@ -153,11 +160,11 @@ if [ -f "$SERIAL_LOG" ]; then
     echo "✓ SUCCESS: ISO initialized bootloader and systemd environment successfully!"
     exit 0
   else
-    echo "WARNING: Boot test finished without detected kernel panic."
+    echo "ERROR: Boot test finished without a detected boot signature (no casper/systemd/GRUB markers in serial log)." >&2
     echo "Serial log lines captured: $(wc -l < "$SERIAL_LOG" 2>/dev/null || echo 0)"
-    exit 0
+    exit 1
   fi
 else
-  echo "✓ Test complete."
-  exit 0
+  echo "ERROR: Serial log was not created; boot output could not be verified." >&2
+  exit 1
 fi
