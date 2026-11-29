@@ -7,7 +7,7 @@
 #   - Kubernetes & Rootless Podman Telecom PODs (5G SA Core, SDR RF, Red Team)
 #   - Live ISO Image Builders (Full Field Edition, Modular Lite, Cloud CI)
 #   - Virtual Machine Appliance Builders (Proxmox, VMware, VirtualBox, Cloud CI)
-#   - WSL2 Distro Generator
+#   - WSL2 ISO Builder
 #   - Host Daemons & System Services (Open5GS, SigPloit)
 #   - Real-time Observability, Healthchecks, and Teardown
 #   - Direct TelcoSec Academy & Documentation Integration
@@ -41,13 +41,13 @@ MUTED='\033[0;37m'
 NC='\033[0m'
 
 # Version Resolution
-VERSION="2026.2"
+VERSION="2026.4.0"
 if [ -f "${REPO_ROOT}/VERSION" ]; then
   VERSION=$(head -n 1 "${REPO_ROOT}/VERSION" | tr -d '[:space:]')
   VERSION="${VERSION#v}"
 fi
 
-IMAGE_REGISTRY="${TELCOCHISEL_REGISTRY:-ghcr.io/telcochisel}"
+IMAGE_REGISTRY="${TELCOCHISEL_REGISTRY:-ghcr.io/sycomix}"
 
 # ─── Banner Display ───────────────────────────────────────────────────────────
 show_banner() {
@@ -313,7 +313,7 @@ build_vm_action() {
 }
 
 build_wsl_action() {
-  printf "${CYAN}[*] Building TelcoSec WSL2 Distro Tarball...${NC}\n"
+  printf "${CYAN}[*] Building TelcoChisel ISO via WSL2...${NC}\n"
   if [ ! -f "${REPO_ROOT}/build-wsl.sh" ]; then
     printf "${RED}[-] ERROR: build-wsl.sh not found.${NC}\n"
     return 1
@@ -334,7 +334,7 @@ trigger_ci_iso() {
     printf "${RED}[-] ERROR: GitHub CLI ('gh') is not installed.${NC}\n"
     return 1
   fi
-  gh workflow run release.yml -f flavor="$flavor" -f release_type=patch
+  gh workflow run release.yml -f build_flavor="$flavor" -f release_type=patch
   printf "${GREEN}[✓] Release pipeline dispatched! Track run status with:${NC}\n"
   printf "    gh run list --workflow=release.yml\n"
 }
@@ -545,7 +545,7 @@ interactive_menu() {
     printf "${CYAN}  [Build Engine: ISO, VMs & WSL]${NC}\n"
     printf "   11) Build Live ISO Image             (Full Field Edition, Modular Lite, or CI)\n"
     printf "   12) Build VM Appliances              (Proxmox QCOW2, VMware, VirtualBox OVA)\n"
-    printf "   13) Build WSL2 Distro Tarball        (Run TelcoChisel inside Windows WSL2)\n\n"
+    printf "   13) ISO Build via WSL2               (Build the TelcoChisel ISO inside Windows WSL2)\n\n"
 
     printf "${CYAN}  [Host Services]${NC}\n"
     printf "   14) Host Open5GS 5G Core Daemons     (systemd / installer)\n\n"
@@ -668,7 +668,7 @@ Usage:
   ./deploy_menu.sh --deploy <target>        Deploy specific service non-interactively
   ./deploy_menu.sh --build-iso [flavor]     Build Live ISO (full, lite, repack, ci)
   ./deploy_menu.sh --build-vm [target]      Build VM appliances (all, proxmox, vmware, virtualbox, ci)
-  ./deploy_menu.sh --build-wsl              Build WSL2 distro tarball
+  ./deploy_menu.sh --build-wsl              Build ISO via WSL2
   ./deploy_menu.sh --status                 Show status of running containers, pods, services & artifacts
   ./deploy_menu.sh --stop                   Interactive teardown menu
   ./deploy_menu.sh --academy                Display TelcoSec Academy courses & ProLabs testbeds
