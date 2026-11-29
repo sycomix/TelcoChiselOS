@@ -192,8 +192,8 @@ TelcoChisel OS is distributed across four distinct deployment targets to accommo
 ```
 
 ### 1. Live ISO (Physical Hardware)
-* **Flagship Field Edition** (`TelcoChisel-2026.2-amd64.iso`, ~5.5 GB): Fully self-contained, air-gapped research lab with all 100 tools pre-compiled, offline UHD FPGA bitstreams, and Conda SDR environment.
-* **Modular Lite Edition** (`TelcoChisel-2026.2-lite-amd64.iso`, ~1.8 GB): Base desktop with core networking and the `telcosec-pkg` client to pull domain suites on demand from `meta.telcochisel.com`.
+* **Flagship Field Edition** (`TelcoChisel-2026.4.0-amd64.iso`, ~5.0 GB): Fully self-contained, air-gapped research lab with all 100 tools pre-compiled, offline UHD FPGA bitstreams, and Conda SDR environment.
+* **Modular Lite Edition** (`TelcoChisel-2026.4.0-lite-amd64.iso`, ~1.8 GB): Base desktop with core networking and the `telcosec-pkg` client to pull domain suites on demand from `meta.telcochisel.com`.
 * **Four Boot Modes**:
   1. *TelcoChisel Live (Default)*: Low-latency desktop with auto-configured hardware access.
   2. *Encrypted Persistence*: AES-XTS LUKS-encrypted `casper-rw` partition for secure evidence and PCAP storage.
@@ -202,9 +202,9 @@ TelcoChisel OS is distributed across four distinct deployment targets to accommo
 
 ### 2. Pre-Built Virtual Appliances (Proxmox, VMware, VirtualBox)
 Ready-to-import virtual machine appliances with pre-configured guest agents and optimal virtual hardware settings:
-* **Proxmox VE / KVM**: `TelcoChisel-2026.2-Proxmox.qcow2` (VirtIO SCSI, QEMU Guest Agent, Cloud-Init ready).
-* **VMware Workstation & ESXi**: `TelcoChisel-2026.2-VMware.ova` (`open-vm-tools-desktop`, VMXNET3, USB 3.1 xHCI).
-* **Oracle VirtualBox**: `TelcoChisel-2026.2-VirtualBox.ova` (`virtualbox-guest-x11`, USB 3.0 passthrough).
+* **Proxmox VE / KVM**: `TelcoChisel-2026.4.0-Proxmox.qcow2` (VirtIO SCSI, QEMU Guest Agent, Cloud-Init ready).
+* **VMware Workstation & ESXi**: `TelcoChisel-2026.4.0-VMware.ova` (`open-vm-tools-desktop`, VMXNET3, USB 3.1 xHCI).
+* **Oracle VirtualBox**: `TelcoChisel-2026.4.0-VirtualBox.ova` (`virtualbox-guest-x11`, USB 3.0 passthrough).
 
 > [!NOTE]
 > Detailed import commands, hardware passthrough instructions, and memory allocation tips are documented in the [**Virtual Machine Appliance Deployment Guide**](docs/VM_APPLIANCE_GUIDE.md).
@@ -242,17 +242,17 @@ Verify image integrity prior to flashing:
 
 ```bash
 # Linux / macOS SHA-256 Verification
-sha256sum -c TelcoChisel-2026.2-amd64.iso.sha256
+sha256sum -c TelcoChisel-2026.4.0-amd64.iso.sha256
 
 # Windows PowerShell SHA-256 Verification
-Get-FileHash .\TelcoChisel-2026.2-amd64.iso -Algorithm SHA256
+Get-FileHash .\TelcoChisel-2026.4.0-amd64.iso -Algorithm SHA256
 ```
 
 ### 2. Flashing to USB Flash Drive
 
 ```bash
 # Direct Block Write (Linux / macOS — replace /dev/sdX with target drive)
-sudo dd if=TelcoChisel-2026.2-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=TelcoChisel-2026.4.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 * **Windows**: Flash with **Rufus** (select *DD Image Mode*) or copy directly into a **Ventoy** drive.
