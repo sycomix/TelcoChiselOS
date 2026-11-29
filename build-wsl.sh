@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-wsl.sh — Build TelcoChisel ISO inside WSL kali-linux
+# build-wsl.sh — Build TelcoChisel ISO inside WSL (Ubuntu-24.04 / Ubuntu preferred, kali-linux fallback)
 #
 # Usage (from Git Bash or any shell on the Windows host):
 #   ./build-wsl.sh                       # full Field Edition clean build (~5.0 GB)
@@ -60,7 +60,7 @@ ENV_PREFIX="BUILD_FLAVOR=${BUILD_FLAVOR} ISO_VERSION=${ISO_VERSION} SQUASHFS_LEV
 
 # ── Banner ────────────────────────────────────────────────────────────────────
 echo ""
-echo "  TelcoChisel ISO Builder — WSL kali-linux"
+echo "  TelcoChisel ISO Builder — WSL (Ubuntu preferred, kali-linux fallback)"
 echo "  Repo   : $SCRIPT_DIR"
 echo "  WSL    : $WSL_PATH"
 echo "  Flavor : $BUILD_FLAVOR"
@@ -70,16 +70,17 @@ echo ""
 
 # ── Run the build ─────────────────────────────────────────────────────────────
 START=$(date +%s)
+EXIT_CODE=0
 
 if $IN_WSL; then
-    # Already inside WSL kali-linux — run directly
+    # Already inside WSL — run directly
     echo "Running build directly (already inside WSL)..."
     echo ""
     cd "$WSL_PATH"
     if [ "$(id -u)" -eq 0 ]; then
-        eval "$ENV_PREFIX bash build-iso.sh $BUILD_ARGS"
+        eval "$ENV_PREFIX bash build-iso.sh $BUILD_ARGS" || EXIT_CODE=$?
     else
-        eval "$ENV_PREFIX sudo -E bash build-iso.sh $BUILD_ARGS"
+        eval "$ENV_PREFIX sudo -E bash build-iso.sh $BUILD_ARGS" || EXIT_CODE=$?
     fi
 else
     # Running from Git Bash — probe for Ubuntu-24.04 / Ubuntu first for native GRUB alignment
@@ -100,10 +101,9 @@ else
     echo "Launching WSL ($WSL_DISTRO) build..."
     echo ""
     wsl.exe -d "$WSL_DISTRO" -u root -- \
-        bash -c "cd \"$WSL_PATH\" && $ENV_PREFIX sudo -E bash build-iso.sh $BUILD_ARGS"
+        bash -c "cd \"$WSL_PATH\" && $ENV_PREFIX sudo -E bash build-iso.sh $BUILD_ARGS" || EXIT_CODE=$?
 fi
 
-EXIT_CODE=$?
 END=$(date +%s)
 ELAPSED=$(( END - START ))
 MIN=$(( ELAPSED / 60 ))
