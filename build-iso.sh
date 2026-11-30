@@ -284,6 +284,18 @@ elif $RESUME; then
   if [ -d packages/telcosec-cli ]; then
     rm -rf "$ROOTFS/tmp/telcosec-cli" && cp -r packages/telcosec-cli "$ROOTFS/tmp/telcosec-cli"
   fi
+  # Local metapackages (resume path): re-stage the .debs built from the
+  # in-tree definitions, rebuilding first if no dist/ exists yet.
+  if ! compgen -G "packages/metapackages/dist/*.deb" > /dev/null; then
+    if [ -x packages/metapackages/build-metapackages.sh ]; then
+      bash packages/metapackages/build-metapackages.sh || \
+        echo "  WARNING: local metapackage build failed — stage 00 will try the remote repo only"
+    fi
+  fi
+  if compgen -G "packages/metapackages/dist/*.deb" > /dev/null; then
+    rm -rf "$ROOTFS/tmp/metapackages" && mkdir -p "$ROOTFS/tmp/metapackages"
+    cp packages/metapackages/dist/*.deb "$ROOTFS/tmp/metapackages/"
+  fi
   if [ -d packages/5ghoul-5g-nr-attacks/scripts ]; then
     rm -rf "$ROOTFS/tmp/5ghoul-overlay"
     mkdir -p "$ROOTFS/tmp/5ghoul-overlay"
@@ -370,6 +382,19 @@ HOSTS
   fi
   if [ -d packages/telcosec-cli ]; then
     cp -r packages/telcosec-cli "$ROOTFS/tmp/telcosec-cli"
+  fi
+  # Local metapackages: the ten telcochisel-* metapackages were never
+  # published to meta.telcochisel.com (its noble/main index carries only
+  # telcosec-cli), so build them from the in-tree definitions and stage
+  # the .debs for stage 00. Non-fatal here: stage 00 still tries the
+  # remote repo first and only falls back to these .debs.
+  if [ -x packages/metapackages/build-metapackages.sh ]; then
+    bash packages/metapackages/build-metapackages.sh || \
+      echo "  WARNING: local metapackage build failed — stage 00 will try the remote repo only"
+  fi
+  if compgen -G "packages/metapackages/dist/*.deb" > /dev/null; then
+    rm -rf "$ROOTFS/tmp/metapackages" && mkdir -p "$ROOTFS/tmp/metapackages"
+    cp packages/metapackages/dist/*.deb "$ROOTFS/tmp/metapackages/"
   fi
   if [ -d packages/5ghoul-5g-nr-attacks/scripts ]; then
     rm -rf "$ROOTFS/tmp/5ghoul-overlay"

@@ -45,6 +45,9 @@ for pkg in "${PACKAGES[@]}"; do
   echo "--> Processing metapackage: ${pkg}..."
   PKG_DIR="${BUILD_DIR}/${pkg}"
   mkdir -p "${PKG_DIR}/DEBIAN" "${PKG_DIR}/usr/share/doc/${pkg}"
+  # dpkg-deb rejects a control dir outside 0755-0775; a restrictive umask
+  # (e.g. 007) otherwise aborts the whole build on the first package.
+  chmod 0755 "${PKG_DIR}/DEBIAN"
   
   # Extract Package stanza from debian/control.
   # Strip debhelper substvars (${misc:Depends} etc.): they are only resolved by

@@ -202,8 +202,16 @@ if [ "$BUILD_FLAVOR" = "lite" ]; then
   # hardware SDR udev rules, limits, and the telcosec-pkg CLI.
   if [ "${TELCOSEC_REPO_ENABLED:-0}" = "1" ] && [ -f /etc/apt/sources.list.d/telcochisel.sources ]; then
     echo "  Installing official TelcoChisel base metapackage (telcochisel-base)..."
-    apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" telcochisel-base || \
-      echo "  WARNING: telcochisel-base install failed (non-fatal)"
+    if ! apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" telcochisel-base; then
+      # Remote repo never published it: fall back to the locally built .deb.
+      if compgen -G "/tmp/metapackages/telcochisel-base_*.deb" > /dev/null; then
+        echo "  Remote telcochisel-base unavailable — installing locally built .deb..."
+        apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" /tmp/metapackages/telcochisel-base_*.deb || \
+          echo "  WARNING: telcochisel-base install failed (non-fatal)"
+      else
+        echo "  WARNING: telcochisel-base install failed (non-fatal)"
+      fi
+    fi
   fi
 else
   echo "  Installing Flagship Field Edition packages (all 100 telecom tools & runtimes)..."
@@ -231,8 +239,22 @@ else
   # hooks don't fail inside the chroot environment.
   if [ "${TELCOSEC_REPO_ENABLED:-0}" = "1" ] && [ -f /etc/apt/sources.list.d/telcochisel.sources ]; then
     echo "  Installing official TelcoChisel metapackages (${PKGS_TELCOCHISEL_META[*]})..."
-    apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" "${PKGS_TELCOCHISEL_META[@]}" || \
-      echo "  WARNING: TelcoChisel metapackage install failed (non-fatal)"
+    if ! apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" "${PKGS_TELCOCHISEL_META[@]}"; then
+      # Remote repo never published the metapackages (its index carries only
+      # telcosec-cli): fall back to the .debs build-iso.sh built from the
+      # in-tree definitions. apt resolves inter-tier deps plus telcosec-cli
+      # from the remote repo and the rest from noble.
+      if compgen -G "/tmp/metapackages/*.deb" > /dev/null; then
+        echo "  Remote metapackages unavailable — installing locally built .debs..."
+        apt_get_retry install -y -o Dpkg::Options::="--force-overwrite" /tmp/metapackages/*.deb || {
+          echo "  ERROR: TelcoChisel metapackage install failed (remote and local) — failing stage 00"
+          exit 1
+        }
+      else
+        echo "  ERROR: TelcoChisel metapackage install failed and no local .debs were staged — failing stage 00"
+        exit 1
+      fi
+    fi
   fi
 fi
 
